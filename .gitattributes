@@ -1,0 +1,13 @@
+# Keep line endings stable across Windows, Linux and macOS checkouts.
+* text=auto eol=lf
+
+# Windows launchers must stay CRLF or cmd.exe mangles them.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.ico binary
+*.exe binary
+*.pdf binary

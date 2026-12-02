@@ -1,0 +1,6 @@
+*.exe
+target
+.git
+tests
+*.pdf
+README.md

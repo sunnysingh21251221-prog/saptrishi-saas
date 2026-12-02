@@ -1,0 +1,125 @@
+name: saptrishi-saas
+
+# Evidence-first audit platform.
+# Only the gateway is published to the host. The guardian and the brain live
+# on an internal bridge network and are reachable by service name only.
+
+services:
+  go-gateway:
+    build:
+      context: ./go-gateway
+      dockerfile: Dockerfile
+    image: saptrishi/go-gateway:1.0.0
+    container_name: saptrishi-go-gateway
+    hostname: go-gateway
+    ports:
+      - "8000:8000"
+    environment:
+      PORT: "8000"
+      RUST_GUARDIAN_URL: http://rust-guardian:8001
+      PYTHON_AI_URL: http://python-ai:8002
+      AUDIT_TIMEOUT_SECONDS: "15"
+    depends_on:
+      rust-guardian:
+        condition: service_healthy
+      python-ai:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    networks:
+      - saptrishi-net
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  rust-guardian:
+    build:
+      context: ./rust-guardian
+      dockerfile: Dockerfile
+    image: saptrishi/rust-guardian:1.0.0
+    container_name: saptrishi-rust-guardian
+    hostname: rust-guardian
+    expose:
+      - "8001"
+    environment:
+      PORT: "8001"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=8m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    networks:
+      - saptrishi-net
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  python-ai:
+    build:
+      context: ./python-ai
+      dockerfile: Dockerfile
+    image: saptrishi/python-ai:1.0.0
+    container_name: saptrishi-python-ai
+    hostname: python-ai
+    expose:
+      - "8002"
+    environment:
+      OLLAMA_URL: http://host.docker.internal:11434/api/generate
+      OLLAMA_MODEL: saptrishi
+      OLLAMA_FALLBACK_MODEL: qwen3.5:9b
+      OLLAMA_TIMEOUT: "180"
+      MAX_STDOUT_CHARS: "12000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    networks:
+      - saptrishi-net
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  saptrishi-net:
+    driver: bridge
+    name: saptrishi-net

@@ -1,0 +1,9 @@
+target/
+*.exe
+*.pdb
+.git/
+.gitignore
+tests/
+*.pdf
+*.log
+README.md

@@ -1,0 +1,19 @@
+[package]
+name = "rust-guardian"
+version = "1.0.0"
+edition = "2021"
+description = "Saptrishi command firewall and closed-world Pramana verification gate"
+license = "MIT"
+
+[dependencies]
+axum = "0.7"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
